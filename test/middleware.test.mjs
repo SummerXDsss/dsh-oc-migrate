@@ -51,6 +51,21 @@ test('GUI 可读工具投影升级不复用旧转换任务，也不覆盖旧会�
   assert.equal((await store.receive(bundle, { importNow: true })).id, upgraded.id);
   assert.equal(client.sessions.size, 1);
 });
+test('逐条汇入只做一次预检导出，项目名复用导入回读结果', async t => {
+  const { store, client } = await setup(t);
+  const bundle = fixture();
+  bundle.sessions[0].project = { name: '源项目', directory: '/target' };
+  const exports = [], nativeImport = client.import;
+  client.export = async id => { exports.push(id); return client.sessions.get(id) ?? null; };
+  client.import = async (...args) => ({ ...(await nativeImport(...args)), projectID: 'project' });
+  client.listProjects = async () => [{ id: 'project', name: '源项目', canonical: '/target' }];
+  client.updateProjectName = async () => {};
+  const report = await store.receive(bundle, { importNow: true });
+  assert.equal(report.status, 'imported', report.error);
+  assert.equal(exports.length, 1);
+  assert.equal(report.sessions[0].receipt?.projectID, undefined);
+  assert.equal(report.projectNames[0].status, 'existing-verified');
+});
 test('回滚前阻止删除已继续聊天的会话，保留别的任务已导入会话', async t => {
   const { store, client } = await setup(t);
   const a = await store.receive(fixture(), { importNow: true });

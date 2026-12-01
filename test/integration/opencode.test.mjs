@@ -33,6 +33,8 @@ for (const target of matrix) {
     assert.ok(paths.stdout.trim().includes(root), `数据库未隔离：${paths.stdout}`);
     t.diagnostic(`binary=${target.binary}; version=${client.version}; database isolated=true`);
     const store = new MigrationStore({ ...config, client, state: path.join(root, 'jobs') });
+    let exportCalls = 0, nativeExport = client.export.bind(client);
+    client.export = async id => { exportCalls++; return nativeExport(id); };
     const bundle = fixture();
     const compacted = fixture({ id: 'compacted-history', compact: true });
     bundle.sessions.push(...compacted.sessions);
@@ -42,6 +44,7 @@ for (const target of matrix) {
     const report = await store.receive(bundle, { importNow: true });
     assert.equal(report.status, 'imported', report.error);
     assert.equal(report.sessions.length, 4);
+    assert.ok(exportCalls <= report.sessions.length * 2, `单次汇入完整导出次数过多：${exportCalls}`);
     for (const item of report.sessions) {
       const result = await client.export(item.sessionID);
       assert.equal(result.info.id, item.sessionID);

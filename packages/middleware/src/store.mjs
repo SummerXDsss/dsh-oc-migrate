@@ -66,14 +66,15 @@ export class MigrationStore {
     report.status = 'importing';
     await atomicJSON(path.join(dir, 'report.json'), report);
     try {
+      const importedProjects = new Map();
       for (const item of report.sessions) {
         const file = path.join(dir, `${item.sessionID}.json`);
         const expected = JSON.parse(await readFile(file, 'utf8'));
+        let existing = await client.export(item.sessionID);
         if (item.owned === undefined) {
-          item.owned = !(await client.export(item.sessionID));
+          item.owned = !existing;
           await atomicJSON(path.join(dir, 'report.json'), report);
         }
-        const existing = await client.export(item.sessionID);
         if (existing && existing.info.title !== expected.info.title) {
           verifyTranscript({ ...expected, info: { ...expected.info, title: existing.info.title } }, existing);
           const sourceID = expected.info.metadata?.dshMigration?.sourceID;
@@ -81,9 +82,11 @@ export class MigrationStore {
           item.titleChange ??= { before: existing.info.title, after: expected.info.title };
           await atomicJSON(path.join(dir, 'report.json'), report);
           await client.updateSessionTitle(item.sessionID, expected.info.title);
+          existing = { ...existing, info: { ...existing.info, title: expected.info.title } };
         }
         // 即使任务曾成功，也要确认目标中的会话尚在，且正文一致。
-        const receipt = await client.import(file, expected);
+        const { projectID, ...receipt } = await client.import(file, expected, { existing });
+        if (projectID) importedProjects.set(item.sessionID, projectID);
         Object.assign(item, { status: 'verified', receipt });
         if (receipt.status === 'existing-continued-preserved') item.warnings = [...new Set([...(item.warnings ?? []), '这个对话已继续聊天，已保留后续新增消息；撤销不会删除已使用的历史。'])];
         await atomicJSON(path.join(dir, 'report.json'), report);
@@ -91,7 +94,9 @@ export class MigrationStore {
       if (report.projectName) {
         const checkedProjects = new Set();
         for (const item of report.sessions) {
-          const actual = await client.export(item.sessionID), id = actual.info.projectID;
+          let id = importedProjects.get(item.sessionID);
+          if (!id) id = (await client.export(item.sessionID))?.info?.projectID;
+          if (!id) throw new Error(`会话 ${item.sessionID} 回读后缺少原生项目 id`);
           if (checkedProjects.has(id)) continue; checkedProjects.add(id);
           report.projectNames ??= [];
           let receipt = report.projectNames.find(p => p.id === id);

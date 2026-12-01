@@ -39,7 +39,7 @@ export function mockClient(generation = 'v1') {
   return {
     generation, version: 'fixture', identity: `fixture-${generation}`, sessions,
     async export(id) { return sessions.get(id) ?? null; },
-    async import(_file, transcript) { sessions.set(transcript.info.id, structuredClone(transcript)); return { status: 'imported-verified' }; },
+    async import(_file, transcript) { sessions.set(transcript.info.id, structuredClone(transcript)); return { status: 'imported-verified', projectID: transcript.info.projectID }; },
     async remove(id) { sessions.delete(id); },
   };
 }

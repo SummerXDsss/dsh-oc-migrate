@@ -140,6 +140,7 @@ export class QuickMigration {
   async execute(files, plan, input) {
     const clients = new Map(), seen = new Map(), unavailable = new Map();
     const targets = plan.targets ?? [plan.target];
+    const registry = await readDshWorkspaces(plan.sourceRoot);
     // Only migration initializes storage. Scanning stays read-only. A pristine
     // shared DB must have the native 1.x schema before 2.x initializes it.
     if (targets.length > 1) for (const target of targets.filter(t => t.generation === 'v1')) {
@@ -153,7 +154,6 @@ export class QuickMigration {
       this.current.stage = `正在读取第 ${index + 1} / ${files.length} 个对话`; await this.save();
       try {
         const captured = await captureLocalSession(item);
-        const registry = await readDshWorkspaces(plan.sourceRoot);
         if (registry.error) throw new Error('源项目名称读取失败：' + registry.error);
         const project = workspaceFor(registry.records, captured.session.header.id, await canonicalDirectory(captured.session.header.cwd ?? ''));
         if (project?.name) captured.session.project = { name: project.name, directory: project.directory };

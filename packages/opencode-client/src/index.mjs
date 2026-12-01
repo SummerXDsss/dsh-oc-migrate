@@ -137,14 +137,19 @@ export async function createCliClient(config) {
         throw error;
       }
     },
-    async import(file, expected) {
-      const existing = await this.export(expected.info.id);
-      if (existing) return { status: verifyImportedHistory(expected, existing) };
+    async import(file, expected, options = {}) {
+      // The migration store has already inspected the target. Reuse that full
+      // export instead of starting another temporary OpenCode service per item.
+      const existing = Object.hasOwn(options, 'existing') ? options.existing : await this.export(expected.info.id);
+      if (existing) {
+        const status = verifyImportedHistory(expected, existing);
+        return { status, ...(existing.info.projectID ? { projectID: existing.info.projectID } : {}) };
+      }
       const { stdout } = await run([...prefix, 'import', file, ...flags]);
       const actual = await this.export(expected.info.id);
       if (!actual) throw new Error('原生 import 结束后未找到会话');
       verifyTranscript(expected, actual);
-      return { status: 'imported-verified', output: stdout.trim() };
+      return { status: 'imported-verified', output: stdout.trim(), ...(actual.info.projectID ? { projectID: actual.info.projectID } : {}) };
     },
     async remove(sessionID) {
       await run(['session', 'delete', sessionID, ...flags]);
