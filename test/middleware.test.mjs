@@ -26,7 +26,8 @@ test('持久化原件、幂等接收、回读导入与回滚', async t => {
   const b = await store.receive(changedTime, { importNow: true });
   assert.equal(a.id, b.id); assert.equal((await store.list()).length, 1);
   assert.deepEqual(JSON.parse(await readFile(path.join(root, a.id, 'source.json'))), bundle);
-  assert.equal((await stat(path.join(root, a.id, 'source.json'))).mode & 0o777, 0o600);
+  // Windows does not expose POSIX permission bits through stat().mode.
+  if (process.platform !== 'win32') assert.equal((await stat(path.join(root, a.id, 'source.json'))).mode & 0o777, 0o600);
   assert.equal((await store.rollback(a.id)).status, 'rolled-back'); assert.equal(client.sessions.size, 0);
 });
 test('失败可重试，不把部分导入标记为成功', async t => {
