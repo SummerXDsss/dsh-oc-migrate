@@ -41,7 +41,9 @@
     "desktop:build": "tauri build",
     "desktop:check": "cargo check --manifest-path src-tauri/Cargo.toml",
     "release:local": "node scripts/local-release.mjs",
-    "docs:preview": "node scripts/readme-preview.mjs"
+    "docs:preview": "node scripts/readme-preview.mjs",
+    "bench": "node scripts/benchmark.mjs",
+    "bench:native": "node scripts/benchmark-native.mjs"
   },
   "dependencies": {
     "@deepseek-ai/dsh-session": "0.2.1-rc.2",

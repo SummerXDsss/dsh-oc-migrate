@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "runtime": {
+    "node": "v25.8.2",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M2 Pro"
+  },
+  "workload": {
+    "sessions": 6,
+    "turns": 24,
+    "samples": 7,
+    "warmup": 2,
+    "messages": 288,
+    "dshEvents": 936,
+    "toolCalls": 36
+  },
+  "cases": [
+    {
+      "name": "core-dsh-to-v1",
+      "inputBytes": 187414,
+      "samplesMs": [
+        5.999,
+        5.947,
+        5.571,
+        4.856,
+        4.78,
+        4.728,
+        4.755
+      ],
+      "minMs": 4.728,
+      "medianMs": 4.856,
+      "maxMs": 5.999,
+      "messagesPerSecond": 59305
+    },
+    {
+      "name": "core-v1-to-dsh",
+      "inputBytes": 190537,
+      "samplesMs": [
+        10.673,
+        10.753,
+        11.091,
+        11.852,
+        10.874,
+        9.899,
+        10.12
+      ],
+      "minMs": 9.899,
+      "medianMs": 10.753,
+      "maxMs": 11.852,
+      "messagesPerSecond": 26784
+    },
+    {
+      "name": "core-dsh-to-v2",
+      "inputBytes": 187414,
+      "samplesMs": [
+        3.833,
+        3.631,
+        3.828,
+        3.612,
+        3.975,
+        3.402,
+        3.984
+      ],
+      "minMs": 3.402,
+      "medianMs": 3.828,
+      "maxMs": 3.984,
+      "messagesPerSecond": 75239
+    },
+    {
+      "name": "core-v2-to-dsh",
+      "inputBytes": 118963,
+      "samplesMs": [
+        8.026,
+        7.408,
+        7.142,
+        7.221,
+        6.626,
+        9.654,
+        8.019
+      ],
+      "minMs": 6.626,
+      "medianMs": 7.408,
+      "maxMs": 9.654,
+      "messagesPerSecond": 38875
+    },
+    {
+      "name": "cli-convert-v2",
+      "inputBytes": 187414,
+      "samplesMs": [
+        150.586,
+        148.193,
+        145.572,
+        142.827,
+        146.189,
+        153.052,
+        147.556
+      ],
+      "minMs": 142.827,
+      "medianMs": 147.556,
+      "maxMs": 153.052,
+      "messagesPerSecond": 1952
+    }
+  ]
+}
