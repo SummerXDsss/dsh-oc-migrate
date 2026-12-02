@@ -6,6 +6,7 @@ const compile = text => transpileModule(text, { compilerOptions: { module: Modul
 const dataURL = text => 'data:text/javascript;base64,' + Buffer.from(text).toString('base64');
 const moduleURL = async name => dataURL(compile(await readFile(new URL('../desktop/src/' + name + '.ts', import.meta.url), 'utf8')));
 const guideURL = await moduleURL('onboarding'), navURL = await moduleURL('navigation'), catalogURL = await moduleURL('catalog');
+const relayURL = await moduleURL('transfer-relay');
 const { GUIDE_KEY, needsGuide, completeGuide, guideStep, guideHTML } = await import(guideURL);
 const { APP_VERSION, sidebarHTML, GITHUB_LINKS } = await import(navURL);
 const { isFilePermissionError } = await import(catalogURL);
@@ -34,7 +35,7 @@ test('独立高级导航与 GitHub 快捷入口；侧栏不再渲染旧说明和
 });
 
 let sequence = 0;
-async function controller(t, {seen=false,quick=null,scanError=false,partialErrors=[],planErrors=[],targets=[]}={}) {
+async function controller(t, {seen=false,quick=null,scanError=false,partialErrors=[],planErrors=[],targets=[],onSnapshot,onDiscover}={}) {
   const storage=freshStorage();if(seen)completeGuide(storage);
   const handlers={},fields=new Map(),calls=[];
   const root={innerHTML:'',querySelectorAll:()=>[],querySelector:()=>null,addEventListener:(type,fn)=>handlers[type]=fn};
@@ -43,16 +44,16 @@ async function controller(t, {seen=false,quick=null,scanError=false,partialError
   globalThis.document={documentElement:{dataset:{}},querySelector:()=>root,getElementById:id=>fields.get(id)||null};globalThis.localStorage=storage;
   globalThis.__onboardingHarness={
     invoke:async(command,args)=>{calls.push({command,...args});if(command==='open_github')return;
-      const{method,payload}=args;if(method==='snapshot')return structuredClone(snapshot);if(method==='discoverQuick')return{total:planErrors.length?0:1,target:{version:'fixture'},targets,errors:planErrors};
+      const{method,payload}=args;if(method==='snapshot')return onSnapshot ? onSnapshot(snapshot) : structuredClone(snapshot);if(method==='discoverQuick')return onDiscover ? onDiscover() : {total:planErrors.length?0:1,target:{version:'fixture'},targets,errors:planErrors};
       if(method==='scanCatalog'){if(scanError)throw Error(typeof scanError === 'string' ? scanError : '请检查对话位置后重新扫描');snapshot.catalog={id:'scan',direction:payload.direction,input:payload,plan:{target:{version:'fixture'},sourceRoot:'/fixture'},projects:[],entries:[],errors:partialErrors,scannedAt:new Date().toISOString()};return structuredClone(snapshot.catalog);}throw Error(method);},
-    listen:async()=>{},open:async()=>null,confirm:async()=>true
+    listen:async(_name,callback)=>{handlers.desktop=callback;},open:async()=>null,confirm:async()=>true
   };
   t.after(()=>{for(const[key,value]of Object.entries(previous)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}});
   let js=compile(await readFile(new URL('../desktop/src/main.ts',import.meta.url),'utf8')).replace(/^import .*;$/gm,'').replace(/setInterval\(/g,'void(');
-  js=`import {needsGuide,completeGuide,guideHTML,guideStep} from '${guideURL}';import {APP_VERSION,sidebarHTML,pageInfo} from '${navURL}';import {PERMISSION_HELP,isFilePermissionError,catalogHTML,newCatalogView,filteredEntries,directionControlHTML,normalizeDirection,quickInputFor,resolveConversationIDs,selectionPayload} from '${catalogURL}';const {invoke,listen,open,confirm}=globalThis.__onboardingHarness;\n`+js+`\nexport const inspect=()=>({page,tutorialStep,tutorialChoice,direction,state}); // ${sequence++}`;
+  js=`import {createTransferRelay} from '${relayURL}';import {needsGuide,completeGuide,guideHTML,guideStep} from '${guideURL}';import {APP_VERSION,sidebarHTML,pageInfo} from '${navURL}';import {PERMISSION_HELP,isFilePermissionError,catalogHTML,newCatalogView,filteredEntries,directionControlHTML,normalizeDirection,quickInputFor,resolveConversationIDs,selectionPayload} from '${catalogURL}';const {invoke,listen,open,confirm}=globalThis.__onboardingHarness;\n`+js+`\nexport const inspect=()=>({page,tutorialStep,tutorialChoice,direction,state}); // ${sequence++}`;
   const ui=await import(dataURL(js));await new Promise(resolve=>setImmediate(resolve));
   const click=async(action,data={})=>handlers.click({preventDefault(){},target:{closest:()=>({dataset:{action,...data}})}});
-  return{ui,click,storage,calls,root,fields,handlers};
+  return{ui,click,storage,calls,root,fields,handlers,emit:payload=>handlers.desktop({payload})};
 }
 test('首次真实控制器：先显示教程；选方向/点步骤不扫描、不导入',async t=>{
   const h=await controller(t);assert.equal(h.ui.inspect().page,'guide');assert.deepEqual(h.calls.map(c=>c.method),['snapshot']);
@@ -112,4 +113,45 @@ test('权限拒绝不伪装成空历史；读取恢复后重新检测会清除�
 test('迁移前明示两代独立历史，不承诺后续聊天自动同步', async t => {
   const h=await controller(t,{targets:[{version:'opencode v2.3.2'},{version:'1.18.31'}]});await h.click('guideSkip');
   assert.match(h.root.innerHTML,/本次导入：opencode v2.3.2 \+ 1.18.31/);assert.match(h.root.innerHTML,/各写一份/);assert.match(h.root.innerHTML,/不会自动同步/);
+});
+
+test('迁移内核退出后，迟到的进度事件和在途快照不会重新播放传输动画', async t => {
+  const quick = {id:'one',status:'running',stage:'正在迁移',total:1,finished:0,imported:0,nativeSessions:0,skipped:0,errors:[],target:{version:'fixture'},jobs:[]};
+  let resolve, slow = false;
+  const h = await controller(t, {seen:true, quick, onSnapshot: snap => slow ? new Promise(ok => {resolve = () => ok(structuredClone(snap));}) : structuredClone(snap)});
+  assert.match(h.root.innerHTML,/data-state="running"/);
+  slow = true;
+  h.emit({type:'jobs-changed'}); // This request captures a still-running snapshot.
+  h.emit({type:'backend-exited'});
+  h.emit({type:'quick-progress',quick});
+  resolve(); await new Promise(ok => setImmediate(ok));
+  assert.match(h.root.innerHTML,/data-state="interrupted"/);
+  assert.doesNotMatch(h.root.innerHTML,/data-state="running"|停止迁移/);
+});
+
+test('退出时中止查找态；即使检测结果随后抵达，仍然显示内核离线', async t => {
+  let resolve;
+  const h = await controller(t, {seen:true, onDiscover: () => new Promise(ok => {resolve = ok;})});
+  assert.match(h.root.innerHTML,/data-state="probing"/);
+  h.emit({type:'backend-exited'});
+  resolve({total:3,target:{version:'fixture'},errors:[]}); await new Promise(ok => setImmediate(ok));
+  assert.match(h.root.innerHTML,/data-state="offline"/);
+  assert.doesNotMatch(h.root.innerHTML,/data-state="probing"|找到 3 个/);
+});
+
+test('离线切换方向和跳过教程仍同步页面、持久化选项与离线提示，不再请求检测', async t => {
+  const quick = {id:'one',status:'running',stage:'正在迁移',total:1,finished:0,imported:0,nativeSessions:0,skipped:0,errors:[],target:{version:'fixture'},jobs:[]};
+  const h = await controller(t, {seen:true, quick});
+  h.emit({type:'backend-exited'});
+  const before = h.calls.length;
+  await h.click('direction',{direction:'oc-to-dsh'});
+  assert.equal(h.storage.getItem('migration-direction'), 'oc-to-dsh');
+  assert.match(h.root.innerHTML,/data-direction="oc-to-dsh" aria-pressed="true"/);
+  assert.match(h.root.innerHTML,/data-state="offline"/);
+  await h.click('nav',{page:'guide'});
+  await h.click('guideSkip');
+  assert.equal(h.ui.inspect().page, 'migrate');
+  assert.match(h.root.innerHTML,/data-state="offline"/);
+  assert.match(h.root.innerHTML,/迁移内核已退出，请重新打开应用。/);
+  assert.equal(h.calls.length, before);
 });

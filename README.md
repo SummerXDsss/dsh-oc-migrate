@@ -63,6 +63,8 @@
 
 ![反向迁移工作台：OpenCode 到 DeepSeek Harness](docs/images/reverse-dark.png)
 
+工作台中央的纸页沿轨道从来源移向目标；只有任务正在运行时才传输，完成、中断或失败会换成对应标记。开启系统「减少动态效果」后，方向和状态仍以静态图文显示。[观看 10 秒动效演示（GIF，合成数据）](docs/images/transfer-relay.gif)。
+
 ### 迁移记录：结果、原件和撤销放在一起
 
 每次迁移都有任务记录，可以查看具体对话、继续处理未完成项，或撤销这次迁移。原件备份会保留；已经产生后续聊天的对话不会被简单清空。
@@ -108,6 +110,8 @@ npm run release:local
 ```bash
 npm run desktop:dev
 ```
+
+开发时可以运行 `npm run bench` 测量双向转换和 CLI；要对比真实 OpenCode 原生导入耗时，见[性能测试方法与本机实测](docs/PERFORMANCE.md)。
 
 ## 怎样工作？
 

@@ -1,0 +1,47 @@
+/* A source register, a paper slip and a receiving port. The second rail is the return path. */
+.transfer-relay {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  color: var(--ink-secondary);
+  pointer-events: none;
+}
+.transfer-relay svg { display: block; width: 100%; height: auto; stroke-width: 1.45; }
+.relay-caption { font-size: 11px; line-height: 1.45; }
+.relay-return, .relay-ticks { stroke: var(--line-strong); }
+.relay-track { stroke: var(--muted); }
+.relay-port rect { fill: var(--surface); stroke: var(--muted); }
+.relay-packet { opacity: 0; stroke: var(--tag-ink); stroke-width: 1.1; transform: translate(92px, 10px); }
+.relay-sheet { fill: var(--surface); }
+.relay-trail { opacity: .65; }
+.transfer-relay[data-state="probing"] .relay-source,
+.transfer-relay[data-state="running"] .relay-track,
+.transfer-relay[data-state="running"] .relay-caption,
+.transfer-relay[data-state="completed"] .relay-mark { color: var(--tag-ink); stroke: currentColor; }
+.transfer-relay[data-state="running"] .relay-packet { opacity: 1; }
+.transfer-relay:is([data-state="partial"], [data-state="failed"]) .relay-mark { color: var(--danger); }
+@media (prefers-reduced-motion: no-preference) {
+  .transfer-relay[data-state="probing"] .relay-source { animation: relay-read 1.35s ease-in-out var(--relay-offset, 0ms) infinite; }
+  .transfer-relay[data-state="running"] .relay-packet { animation: relay-send 1.85s linear var(--relay-offset, 0ms) infinite; }
+  .transfer-relay[data-landed] .relay-mark {
+    transform-origin: 178px 22px;
+    animation: relay-land 420ms cubic-bezier(.22, 1, .36, 1) var(--relay-offset, 0ms);
+  }
+}
+@keyframes relay-read {
+  0%, 100% { opacity: .45; }
+  50% { opacity: 1; }
+}
+@keyframes relay-send {
+  0%, 7% { opacity: 0; transform: translate(22px, 22px); }
+  17% { opacity: 1; transform: translate(38px, 22px); }
+  27% { transform: translate(50px, 10px); }
+  70% { transform: translate(136px, 10px); }
+  80% { transform: translate(148px, 22px); }
+  89% { opacity: 1; }
+  94%, 100% { opacity: 0; transform: translate(168px, 22px); }
+}
+@keyframes relay-land {
+  from { opacity: .2; transform: translateY(-4px) scale(.8); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
