@@ -16,13 +16,15 @@
 
 CLI 每批启动新的 Node 进程，包含读取迁移包与写出文件，不包含 OpenCode 原生导入。反向测试从两代对应的原生消息形状开始，不使用原始 DSH 数据直接还原。各场景都检查消息数量及每轮的正文、思考、历史工具参数和结果。
 
+把消息数扩到十倍（30 条会话 × 48 轮，2,880 条消息，360 次历史工具调用），同样预热 2 批、正式测 7 批。按 1.x／2.x 排列，正向内存转换中位数为 **46.37／33.79 ms**，反向为 **79.04／71.10 ms**，CLI 转换为 **233.64 ms**。[大批量原始样本](performance/core-10x-macos-arm64.json)。这组只测转换，不含原生导入。
+
 从源码仓库根目录运行：
 
 ```bash
 npm ci
 npm run --silent bench > core.json
-# 调整负载示例
-npm run --silent bench -- --sessions 12 --turns 48 --warmup 2 --samples 9
+# 复跑 10 倍消息负载
+npm run --silent bench -- --sessions 30 --turns 48 --warmup 2 --samples 7
 ```
 
 ## OpenCode 原生导入 A/B

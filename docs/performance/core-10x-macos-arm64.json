@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "runtime": {
+    "node": "v25.8.2",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M2 Pro"
+  },
+  "workload": {
+    "sessions": 30,
+    "turns": 48,
+    "samples": 7,
+    "warmup": 2,
+    "messages": 2880,
+    "dshEvents": 9360,
+    "toolCalls": 360
+  },
+  "cases": [
+    {
+      "name": "core-dsh-to-v1",
+      "inputBytes": 1882682,
+      "samplesMs": [
+        47.688,
+        48.331,
+        44.321,
+        45.207,
+        56.684,
+        42.688,
+        46.368
+      ],
+      "minMs": 42.688,
+      "medianMs": 46.368,
+      "maxMs": 56.684,
+      "messagesPerSecond": 62112
+    },
+    {
+      "name": "core-v1-to-dsh",
+      "inputBytes": 1921781,
+      "samplesMs": [
+        79.65,
+        78.981,
+        79.041,
+        76.205,
+        78.375,
+        81.454,
+        81.553
+      ],
+      "minMs": 76.205,
+      "medianMs": 79.041,
+      "maxMs": 81.553,
+      "messagesPerSecond": 36437
+    },
+    {
+      "name": "core-dsh-to-v2",
+      "inputBytes": 1882682,
+      "samplesMs": [
+        34.408,
+        34.734,
+        33.399,
+        33.172,
+        33.793,
+        32.804,
+        34.521
+      ],
+      "minMs": 32.804,
+      "medianMs": 33.793,
+      "maxMs": 34.734,
+      "messagesPerSecond": 85226
+    },
+    {
+      "name": "core-v2-to-dsh",
+      "inputBytes": 1191131,
+      "samplesMs": [
+        68.516,
+        71.098,
+        70.197,
+        71.345,
+        72.77,
+        74.729,
+        69.059
+      ],
+      "minMs": 68.516,
+      "medianMs": 71.098,
+      "maxMs": 74.729,
+      "messagesPerSecond": 40508
+    },
+    {
+      "name": "cli-convert-v2",
+      "inputBytes": 1882682,
+      "samplesMs": [
+        228.996,
+        236.315,
+        233.058,
+        233.636,
+        232.804,
+        238.667,
+        241.084
+      ],
+      "minMs": 228.996,
+      "medianMs": 233.636,
+      "maxMs": 241.084,
+      "messagesPerSecond": 12327
+    }
+  ]
+}
